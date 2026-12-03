@@ -8,6 +8,11 @@ tags:
 
 # Changelog
 
+## v1.2.0
+
+- Time grid trajectories, add time to ground and ground to time mapping functions
+- Expanded and refined the documentation.
+
 ## v1.1.0
 
 - Update metadata format to include ``TimeGridInfo``
