@@ -8,10 +8,14 @@ tags:
 
 # Changelog
 
+## v1.3.0 [Unreleased]
+
+- Update API documentation to cover all files 
+
 ## v1.2.0
 
 - Time grid trajectories, add time to ground and ground to time mapping functions
-- Expanded and refined the documentation.
+- Expanded and refined the documentation
 
 ## v1.1.0
 
@@ -24,4 +28,4 @@ tags:
 
 ## v1.0.0
 
-First public release.
+First public release

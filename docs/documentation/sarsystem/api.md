@@ -9,32 +9,42 @@ tags:
     - python
 ---
 
-## Functions
+## Tables
 
-### Read
+::: aresys_io.sarsystem.sat_table
 
-::: aresys_io.sarsystem.sat_table_read.read_sat_table
+::: aresys_io.sarsystem.sat_table_read
 
-::: aresys_io.sarsystem.timeline_table_read.read_timeline_table
+::: aresys_io.sarsystem.swathtable
 
-::: aresys_io.sarsystem.swathtable_read.read_swath_table
+::: aresys_io.sarsystem.swathtable_read
 
-::: aresys_io.sarsystem.trajectory_read.read_trajectory
+::: aresys_io.sarsystem.swathtable_write
 
-### Write
+## Timeline
 
-::: aresys_io.sarsystem.timeline_table_write.write_timeline_table_xml
+::: aresys_io.sarsystem.timeline_table
 
-::: aresys_io.sarsystem.swathtable_write.write_swath_table_xml
+::: aresys_io.sarsystem.timeline_table_read
 
-::: aresys_io.sarsystem.trajectory_write.write_trajectory_xml
+::: aresys_io.sarsystem.timeline_table_write
 
-## Classes
+## Trajectory
 
-::: aresys_io.sarsystem.sat_table.SatTable
+::: aresys_io.sarsystem.trajectory
 
-::: aresys_io.sarsystem.timeline_table.TimeLine
+::: aresys_io.sarsystem.trajectory_read
 
-::: aresys_io.sarsystem.swathtable.SwathTable
+::: aresys_io.sarsystem.trajectory_write
 
-::: aresys_io.sarsystem.trajectory.Trajectory
+## Utilities
+
+::: aresys_io.sarsystem.utils
+
+## SAR System XML models
+
+::: aresys_io.sarsystem.models.swath_parameter_table
+
+::: aresys_io.sarsystem.models.time_line_table
+
+::: aresys_io.sarsystem.models.trajectory_file

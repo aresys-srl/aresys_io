@@ -21,6 +21,8 @@ tags:
 
 ::: aresys_io.product.pf.manifest
 
+::: aresys_io.product.pf.channel_iteration
+
 
 ## Metadata
 
@@ -31,3 +33,19 @@ tags:
 ::: aresys_io.product.metadata.io
 
 ::: aresys_io.product.metadata.raster_io_from_metadata
+
+::: aresys_io.product.metadata.create_attitude
+
+::: aresys_io.product.metadata.create_orbit
+
+::: aresys_io.product.metadata.polynomials
+
+::: aresys_io.product.metadata.time_grid_trajectories
+
+::: aresys_io.product.metadata.translate
+
+### Metadata XML models
+
+::: aresys_io.product.metadata.models.aresys_generic_metadata
+
+::: aresys_io.product.metadata.models.aresys_types
