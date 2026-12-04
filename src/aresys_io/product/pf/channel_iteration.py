@@ -6,50 +6,28 @@
 from collections.abc import Callable, Iterator
 
 from aresys_io.product.metadata.channel import MetaData
-from aresys_io.product.metadata.elements import SwathPolarization
+from aresys_io.product.metadata.elements import AntennaPolarization, SwathPolarization
 from aresys_io.product.metadata.io import read_metadata
 from aresys_io.product.pf.product_folder import ProductFolder
 
-__all__ = ["iter_channels", "iter_channels_generator"]
+__all__ = ["iter_antenna_channels", "iter_channels", "iter_channels_generator"]
 
 
 MetaDataFilter = Callable[[MetaData], bool]
 
 
-class SwathIDFilter:
-    """SwathID filtering class."""
+def define_swathinfo_filter(
+    polarization: SwathPolarization | list[SwathPolarization] | None = None,
+    swath: str | None = None,
+) -> MetaDataFilter:
+    if polarization is None and swath is None:
+        msg = "No filtering fields have been defined"
+        raise RuntimeError(msg)
 
-    def __init__(
-        self,
-        polarization: SwathPolarization | list[SwathPolarization] | None = None,
-        swath: str | None = None,
-    ) -> None:
-        """Filter metadata file searching for the selected polarization and/or swath.
+    if not isinstance(polarization, list) and polarization is not None:
+        polarization = [polarization]
 
-        Parameters
-        ----------
-        polarization : SwathPolarization | list[SwathPolarization] | None, optional
-            polarizations to be filtered, it can be a single value or a list of polarizations,
-            by default None
-        swath : str | None, optional
-            swath name to be filtered, by default None.
-
-        Raises
-        ------
-        RuntimeError
-            if both filtering fields are not defined
-        """
-        if polarization is None and swath is None:
-            msg = "No filtering fields have been defined"
-            raise RuntimeError(msg)
-
-        if not isinstance(polarization, list) and polarization is not None:
-            polarization = [polarization]
-
-        self.polarization = polarization
-        self.swath = swath
-
-    def __call__(self, metadata: MetaData) -> bool:
+    def swath_info_filter(metadata: MetaData) -> bool:
         """Filter out the input metadata file to match the polarization and/or swath name.
 
         Parameters
@@ -62,17 +40,34 @@ class SwathIDFilter:
         bool
             boolean matching result
         """
-        swath_info = metadata.swath_info
-        if self.polarization is not None:
-            pol_condition = swath_info.polarization in self.polarization
-            if self.swath is not None:
-                sw_condition = swath_info.swath == self.swath
-                return pol_condition and sw_condition
+        polarization_ok = polarization is None or metadata.swath_info.polarization in polarization
 
-            return pol_condition
+        swath_ok = swath is None or metadata.swath_info.swath == swath
 
-        assert self.swath is not None
-        return swath_info.swath == self.swath
+        return polarization_ok and swath_ok
+
+    return swath_info_filter
+
+
+def define_antenna_info_filter(
+    polarization: AntennaPolarization | list[AntennaPolarization] | None = None,
+    swath: str | None = None,
+) -> MetaDataFilter:
+    if polarization is None and swath is None:
+        msg = "No filtering fields have been defined"
+        raise RuntimeError(msg)
+
+    if not isinstance(polarization, list) and polarization is not None:
+        polarization = [polarization]
+
+    def antenna_info_filter(metadata: MetaData) -> bool:
+        polarization_ok = (
+            polarization is None or metadata.antenna_info.polarization in polarization
+        )
+        swath_ok = swath is None or metadata.antenna_info.acquisition_beam == swath
+        return polarization_ok and swath_ok
+
+    return antenna_info_filter
 
 
 def iter_channels_generator(
@@ -109,7 +104,9 @@ def iter_channels(
     polarization: SwathPolarization | list[SwathPolarization] | None = None,
     swath: str | None = None,
 ) -> Iterator[tuple[int, MetaData]]:
-    """Channels iterator with optional SwathID filter pre-configured.
+    """Channels iterator with optional SwathInfo filter pre-configured.
+
+    Channel polarization and swath are retrieved from the SwathInfo metadata section
 
     Parameters
     ----------
@@ -127,8 +124,40 @@ def iter_channels(
         channel id,
         channel metadata object
     """
-    filtering = None
+    swath_info_filter: MetaDataFilter | None = None
     if polarization is not None or swath is not None:
-        filtering = SwathIDFilter(polarization=polarization, swath=swath)
+        swath_info_filter = define_swathinfo_filter(polarization=polarization, swath=swath)
 
-    yield from iter_channels_generator(product=product, filter_func=filtering)
+    yield from iter_channels_generator(product=product, filter_func=swath_info_filter)
+
+
+def iter_antenna_channels(
+    product: ProductFolder,
+    polarization: AntennaPolarization | list[AntennaPolarization] | None = None,
+    swath: str | None = None,
+) -> Iterator[tuple[int, MetaData]]:
+    """Channels iterator with optional AntennaInfo filter pre-configured.
+
+    Channel polarization and swath are retrieved from the AntennaInfo metadata section
+
+    Parameters
+    ----------
+    product : ProductFolder
+        product folder from which to get the channels
+    polarization : AntennaPolarization | list[AntennaPolarization] | None, optional
+        polarizations to be filtered, it can be a single value or a list of polarizations,
+        by default None
+    swath : str | None, optional
+        swath name to be filtered, by default None
+
+    Yields
+    ------
+    Iterator[Tuple[int, MetaData]]
+        channel id,
+        channel metadata object
+    """
+    antenna_info_filter: MetaDataFilter | None = None
+    if polarization is not None or swath is not None:
+        antenna_info_filter = define_antenna_info_filter(polarization=polarization, swath=swath)
+
+    yield from iter_channels_generator(product=product, filter_func=antenna_info_filter)
