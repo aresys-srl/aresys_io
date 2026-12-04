@@ -79,9 +79,9 @@ class ChannelTestData:
     """Container for reusable channel iteration test data."""
 
     pol_xml: list[str]
-    filter_pol: channel_iteration.SwathIDFilter
-    filter_swt: channel_iteration.SwathIDFilter
-    filter_both: channel_iteration.SwathIDFilter
+    filter_pol: channel_iteration.MetaDataFilter
+    filter_swt: channel_iteration.MetaDataFilter
+    filter_both: channel_iteration.MetaDataFilter
 
 
 @pytest.fixture
@@ -93,9 +93,9 @@ def channel_test_data() -> ChannelTestData:
     ]
     return ChannelTestData(
         pol_xml=pol_xml,
-        filter_pol=channel_iteration.SwathIDFilter(polarization=convert_pol(pols[1])),
-        filter_swt=channel_iteration.SwathIDFilter(swath=swaths[1]),
-        filter_both=channel_iteration.SwathIDFilter(
+        filter_pol=channel_iteration.define_swathinfo_filter(polarization=convert_pol(pols[1])),
+        filter_swt=channel_iteration.define_swathinfo_filter(swath=swaths[1]),
+        filter_both=channel_iteration.define_swathinfo_filter(
             polarization=convert_pol(pols[1]),
             swath=swaths[1],
         ),
@@ -117,6 +117,157 @@ def _create_product_with_channels(
         item.write_text(content)
         item.with_suffix("").write_bytes(b"")
     return pf
+
+
+def _add_antenna_info(
+    channel_xml: str,
+    polarization: str,
+    swath: str,
+) -> str:
+    """Add AntennaInfo metadata to a channel XML fixture."""
+    antenna_info = f"""
+    <AntennaInfo>
+      <SensorName>NOT SET</SensorName>
+      <AcquisitionMode>STRIPMAP</AcquisitionMode>
+      <BeamName>{swath}</BeamName>
+      <Polarization>{polarization}</Polarization>
+    </AntennaInfo>
+"""
+    return channel_xml.replace("  </Channel>", f"{antenna_info}  </Channel>")
+
+
+def test_iter_antenna_channels_no_filter(
+    channel_test_data: ChannelTestData,
+) -> None:
+    """Test iter_antenna_channels without filters."""
+    with TemporaryDirectory() as tmpdir:
+        antenna_xml = [
+            _add_antenna_info(content, pol, swaths[0])
+            for pol, content in zip(pols, channel_test_data.pol_xml, strict=True)
+        ]
+        pf = _create_product_with_channels(tmpdir, antenna_xml)
+
+        out = channel_iteration.iter_antenna_channels(product=pf)
+
+        assert isinstance(out, GeneratorType)
+        for idx, item in enumerate(out):
+            assert isinstance(item, tuple)
+            assert isinstance(item[0], int)
+            assert isinstance(item[1], MetaData)
+            assert item[1].antenna_info.polarization == pols[idx].replace("/", "")
+            assert item[1].antenna_info.acquisition_beam == swaths[0]
+
+
+def test_iter_antenna_channels_polarization_filter(
+    channel_test_data: ChannelTestData,
+) -> None:
+    """Test iter_antenna_channels with a polarization filter."""
+    with TemporaryDirectory() as tmpdir:
+        antenna_xml = [
+            _add_antenna_info(content, pol, swaths[0])
+            for pol, content in zip(pols, channel_test_data.pol_xml, strict=True)
+        ]
+        pf = _create_product_with_channels(tmpdir, antenna_xml)
+
+        out = channel_iteration.iter_antenna_channels(
+            product=pf,
+            polarization=convert_pol(pols[2]),
+        )
+
+        assert isinstance(out, GeneratorType)
+        count = 0
+        for item in out:
+            assert isinstance(item, tuple)
+            assert isinstance(item[0], int)
+            assert isinstance(item[1], MetaData)
+            assert item[1].antenna_info.polarization == pols[2].replace("/", "")
+            count += 1
+        assert count == 1
+
+
+def test_iter_antenna_channels_swath_filter(
+    channel_test_data: ChannelTestData,
+) -> None:
+    """Test iter_antenna_channels with a swath filter."""
+    with TemporaryDirectory() as tmpdir:
+        antenna_xml = [
+            _add_antenna_info(content, pol, swaths[1])
+            for pol, content in zip(pols, channel_test_data.pol_xml, strict=True)
+        ]
+        pf = _create_product_with_channels(tmpdir, antenna_xml)
+
+        out = channel_iteration.iter_antenna_channels(
+            product=pf,
+            swath=swaths[1],
+        )
+
+        assert isinstance(out, GeneratorType)
+        count = 0
+        for item in out:
+            assert isinstance(item, tuple)
+            assert isinstance(item[0], int)
+            assert isinstance(item[1], MetaData)
+            assert item[1].antenna_info.acquisition_beam == swaths[1]
+            count += 1
+        assert count == len(pols)
+
+
+def test_iter_antenna_channels_combined_filter(
+    channel_test_data: ChannelTestData,
+) -> None:
+    """Test iter_antenna_channels with polarization and swath filters."""
+    with TemporaryDirectory() as tmpdir:
+        antenna_xml = [
+            _add_antenna_info(content, pol, swaths[2])
+            for pol, content in zip(pols, channel_test_data.pol_xml, strict=True)
+        ]
+        pf = _create_product_with_channels(tmpdir, antenna_xml)
+
+        out = channel_iteration.iter_antenna_channels(
+            product=pf,
+            polarization=convert_pol(pols[3]),
+            swath=swaths[2],
+        )
+
+        assert isinstance(out, GeneratorType)
+        count = 0
+        for item in out:
+            assert isinstance(item, tuple)
+            assert isinstance(item[0], int)
+            assert isinstance(item[1], MetaData)
+            assert item[1].antenna_info.polarization == pols[3].replace("/", "")
+            assert item[1].antenna_info.acquisition_beam == swaths[2]
+            count += 1
+        assert count == 1
+
+
+def test_iter_antenna_channels_polarization_list_filter(
+    channel_test_data: ChannelTestData,
+) -> None:
+    """Test iter_antenna_channels with a list of polarizations."""
+    with TemporaryDirectory() as tmpdir:
+        antenna_xml = [
+            _add_antenna_info(content, pol, swaths[2])
+            for pol, content in zip(pols, channel_test_data.pol_xml, strict=True)
+        ]
+        pf = _create_product_with_channels(tmpdir, antenna_xml)
+
+        out = channel_iteration.iter_antenna_channels(
+            product=pf,
+            polarization=[convert_pol(pol) for pol in pols[:3]],
+            swath=swaths[2],
+        )
+
+        assert isinstance(out, GeneratorType)
+        count = 0
+        for idx, item in enumerate(out):
+            assert isinstance(item, tuple)
+            assert isinstance(item[0], int)
+            assert isinstance(item[1], MetaData)
+            assert item[1].antenna_info.polarization == pols[idx].replace("/", "")
+            assert item[1].antenna_info.acquisition_beam == swaths[2]
+            count += 1
+        assert count == 3
 
 
 def test_iter_channels_generator_no_filter(channel_test_data: ChannelTestData) -> None:
@@ -220,7 +371,7 @@ def test_iter_channels_generator_filter_4(channel_test_data: ChannelTestData) ->
         pf = _create_product_with_channels(tmpdir, swath_xml)
         out = channel_iteration.iter_channels_generator(
             product=pf,
-            filter_func=channel_iteration.SwathIDFilter(
+            filter_func=channel_iteration.define_swathinfo_filter(
                 polarization=[convert_pol(pol) for pol in pols[:2]],
             ),
         )
@@ -246,7 +397,7 @@ def test_iter_channels_generator_filter_5(channel_test_data: ChannelTestData) ->
         pf = _create_product_with_channels(tmpdir, swath_xml)
         out = channel_iteration.iter_channels_generator(
             product=pf,
-            filter_func=channel_iteration.SwathIDFilter(
+            filter_func=channel_iteration.define_swathinfo_filter(
                 polarization=[convert_pol(pol) for pol in pols[:2]],
                 swath=swaths[1],
             ),

@@ -10,7 +10,12 @@ tags:
 
 ## v1.3.0 [Unreleased]
 
-- Update API documentation to cover all files 
+- Update API documentation to cover all files
+- Added `iter_antenna_channels` to iterate over products with `AntennaInfo`, using swath and polarization filters
+
+### Breaking changes
+
+- Removed the low-level `SwathIDFilter` class from `channel_iteration.py`
 
 ## v1.2.0
 
