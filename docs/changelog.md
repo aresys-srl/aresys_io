@@ -8,7 +8,7 @@ tags:
 
 # Changelog
 
-## v1.3.0 [Unreleased]
+## v1.3.0
 
 - Update API documentation to cover all files
 - Added `iter_antenna_channels` to iterate over products with `AntennaInfo`, using swath and polarization filters
